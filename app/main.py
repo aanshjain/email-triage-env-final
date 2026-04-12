@@ -54,14 +54,17 @@ def tasks():
     for task in list_task_specs():
         task_items.append(
             {
-                **task,
-                "grader": {
-                    "entry_point": f"app.tasks:{task['id']}_grader",
-                    "available": True,
-                    "returns": "float",
-                    "valid_range": {"min_exclusive": 0.0, "max_exclusive": 1.0},
-                },
+                "id": task["id"],
+                "name": task["name"],
+                "description": task["description"],
+                "difficulty": task["difficulty"],
+                "success_threshold": task["success_threshold"],
+                "entry_point": f"app.tasks:{task['id']}_task",
+                "grader": f"app.tasks:{task['id']}_grader",
+                "grader_entry_point": f"app.tasks:{task['id']}_grader",
                 "grade_endpoint": f"/grade/{task['id']}",
+                "grader_available": True,
+                "score_range": {"min_exclusive": 0.0, "max_exclusive": 1.0},
             }
         )
     return {
