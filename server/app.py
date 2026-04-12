@@ -1,6 +1,7 @@
 from fastapi import FastAPI
 from inference import reset, step
 
+
 def main():
     app = FastAPI()
 
@@ -13,3 +14,7 @@ def main():
         return step(action)
 
     return app
+
+
+if __name__ == "__main__":
+    main()
