@@ -1,4 +1,5 @@
 import os
+
 import requests
 from openai import OpenAI
 
@@ -27,13 +28,12 @@ def call_llm():
             messages=[
                 {
                     "role": "user",
-                    "content": "Classify this email: meeting tomorrow"
+                    "content": "Classify this email: meeting tomorrow",
                 }
             ],
         )
 
         return response.choices[0].message.content
-
     except Exception:
         return "llm_call_failed"
 
@@ -43,10 +43,7 @@ def reset():
 
 
 def step():
-    safe_post(
-        f"{ENV_API_URL}/step",
-        {"label": "urgent"}
-    )
+    safe_post(f"{ENV_API_URL}/step", {"label": "urgent"})
 
 
 if __name__ == "__main__":
@@ -60,5 +57,4 @@ if __name__ == "__main__":
 
     result = call_llm()
     print("[LLM OUTPUT]", result)
-
     print("[END]")
