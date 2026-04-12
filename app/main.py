@@ -1,4 +1,6 @@
-from fastapi import FastAPI
+from typing import Any
+
+from fastapi import Body, FastAPI
 
 from app.environment import EmailTriageEnv
 from app.models import Action
@@ -10,14 +12,112 @@ app = FastAPI()
 env = EmailTriageEnv()
 
 
+def _build_task_items() -> list[dict[str, Any]]:
+    task_items = []
+    for task in list_task_specs():
+        task_items.append(
+            {
+                "id": task["id"],
+                "name": task["name"],
+                "description": task["description"],
+                "difficulty": task["difficulty"],
+                "success_threshold": task["success_threshold"],
+                "entry_point": f"app.tasks:{task['id']}_task",
+                "grader": {
+                    "entry_point": f"app.tasks:{task['id']}_grader",
+                    "weight": 1.0,
+                },
+                "grader_entry_point": f"app.tasks:{task['id']}_grader",
+                "grade_endpoint": f"/grade/{task['id']}",
+                "grader_available": True,
+                "score_range": {"min_exclusive": 0.0, "max_exclusive": 1.0},
+            }
+        )
+    return task_items
+
+
+def _build_task_map() -> dict[str, dict[str, Any]]:
+    return {task["id"]: task for task in _build_task_items()}
+
+
+@app.get("/")
+def root():
+    task_items = _build_task_items()
+    return {
+        "name": "email-triage-env",
+        "status": "ok",
+        "tasks": task_items,
+        "task_count": len(task_items),
+        "endpoints": {
+            "health": "/health",
+            "info": "/info",
+            "metadata": "/metadata",
+            "schema": "/schema",
+            "tasks": "/tasks",
+            "validate": "/validate",
+            "reset": "/reset",
+            "step": "/step",
+            "state": "/state",
+        },
+    }
+
+
 @app.get("/health")
 def health():
     return {"status": "ok"}
 
 
+@app.get("/info")
+def info():
+    task_items = _build_task_items()
+    return {
+        "name": "email-triage-env",
+        "description": "A deterministic email triage environment with three graded tasks.",
+        "tasks": task_items,
+        "task_count": len(task_items),
+    }
+
+
+@app.get("/metadata")
+def metadata():
+    task_items = _build_task_items()
+    return {
+        "name": "email-triage-env",
+        "tasks": task_items,
+        "task_map": {task["id"]: task for task in task_items},
+        "task_count": len(task_items),
+        "tasks_with_graders": len(task_items),
+    }
+
+
+@app.get("/schema")
+def schema():
+    return {
+        "observation_space": {
+            "email_subject": "string",
+            "sender": "string",
+            "contains_keyword_urgent": "boolean",
+            "contains_attachment": "boolean",
+        },
+        "action_space": {
+            "label": {
+                "type": "string",
+                "choices": ["urgent", "normal", "spam"],
+            }
+        },
+    }
+
+
 @app.post("/reset")
-def reset(task_id: str | None = None):
-    obs = env.reset(task_id)
+def reset(payload: dict | None = Body(default=None), task_id: str | None = None):
+    payload = payload or {}
+    requested_task = (
+        task_id
+        or payload.get("task_id")
+        or payload.get("task")
+        or payload.get("id")
+    )
+    obs = env.reset(requested_task)
     return {
         "task_id": env.current_task,
         "email_subject": obs.email_subject,
@@ -50,30 +150,10 @@ def state():
 
 @app.get("/tasks")
 def tasks():
-    task_items = []
-    task_map = {}
-    for task in list_task_specs():
-        item = {
-            "id": task["id"],
-            "name": task["name"],
-            "description": task["description"],
-            "difficulty": task["difficulty"],
-            "success_threshold": task["success_threshold"],
-            "entry_point": f"app.tasks:{task['id']}_task",
-            "grader": {
-                "entry_point": f"app.tasks:{task['id']}_grader",
-                "weight": 1.0,
-            },
-            "grader_entry_point": f"app.tasks:{task['id']}_grader",
-            "grade_endpoint": f"/grade/{task['id']}",
-            "grader_available": True,
-            "score_range": {"min_exclusive": 0.0, "max_exclusive": 1.0},
-        }
-        task_items.append(item)
-        task_map[task["id"]] = item
+    task_items = _build_task_items()
     return {
         "tasks": task_items,
-        "task_map": task_map,
+        "task_map": {task["id"]: task for task in task_items},
         "task_count": len(task_items),
         "tasks_with_graders": len(task_items),
     }
