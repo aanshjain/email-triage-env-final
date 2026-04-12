@@ -229,3 +229,18 @@ def run_validation_probe() -> list[dict[str, Any]]:
             }
         )
     return results
+
+
+def grade_task(task_id: str, *args: Any, **kwargs: Any) -> dict[str, Any]:
+    if task_id not in GRADERS:
+        raise KeyError(f"Unknown task_id: {task_id}")
+
+    task = TASK_DEFINITIONS[task_id]
+    score = GRADERS[task_id](*args, **kwargs)
+    return {
+        "task_id": task_id,
+        "grader": f"app.tasks:{task_id}_grader",
+        "score": score,
+        "passed": score >= task["success_threshold"],
+        "score_range": {"min": 0.1, "max": 0.99},
+    }

@@ -2,7 +2,9 @@ from fastapi import FastAPI
 
 from app.environment import EmailTriageEnv
 from app.models import Action
-from app.tasks import list_task_specs, run_validation_probe
+from fastapi import HTTPException
+
+from app.tasks import grade_task, list_task_specs, run_validation_probe
 
 app = FastAPI()
 env = EmailTriageEnv()
@@ -53,10 +55,28 @@ def tasks():
         task_items.append(
             {
                 **task,
-                "grader": f"app.tasks:{task['id']}_grader",
+                "grader": {
+                    "entry_point": f"app.tasks:{task['id']}_grader",
+                    "available": True,
+                    "returns": "float",
+                    "valid_range": {"min_exclusive": 0.0, "max_exclusive": 1.0},
+                },
+                "grade_endpoint": f"/grade/{task['id']}",
             }
         )
-    return {"tasks": task_items}
+    return {
+        "tasks": task_items,
+        "task_count": len(task_items),
+        "tasks_with_graders": len(task_items),
+    }
+
+
+@app.get("/grade/{task_id}")
+def grade(task_id: str):
+    try:
+        return grade_task(task_id, env.state())
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
 
 
 @app.get("/validate")
@@ -79,5 +99,6 @@ def validate():
             "step_available": True,
             "state_available": True,
             "tasks_available": True,
+            "grade_available": True,
         },
     }
