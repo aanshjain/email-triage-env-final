@@ -4,7 +4,7 @@ description: >
   A deterministic email triage environment with three validator-visible tasks and
   separate grader entry points for easy, medium, and hard classification scenarios.
 
-entry_point: app.environment:EmailTriageEnv
+entry_point: environment:EmailTriageEnv
 
 observation_space:
   type: object
@@ -34,10 +34,10 @@ tasks:
     name: Basic Urgency Triage
     difficulty: easy
     description: Classify a clearly urgent email from strong sender and subject cues.
-    entry_point: app.tasks:easy_task
+    entry_point: tasks:easy_task
     success_threshold: 0.7
     grader:
-      entry_point: app.tasks:easy_grader
+      entry_point: tasks:easy_grader
       weight: 1.0
 
   medium:
@@ -45,10 +45,10 @@ tasks:
     name: Balanced Inbox Decision
     difficulty: medium
     description: Classify an email with mixed metadata signals and moderate ambiguity.
-    entry_point: app.tasks:medium_task
+    entry_point: tasks:medium_task
     success_threshold: 0.65
     grader:
-      entry_point: app.tasks:medium_grader
+      entry_point: tasks:medium_grader
       weight: 1.0
 
   hard:
@@ -56,10 +56,10 @@ tasks:
     name: Spam Versus Legitimate Conflict
     difficulty: hard
     description: Handle conflicting attachment and sender cues without over-classifying urgency.
-    entry_point: app.tasks:hard_task
+    entry_point: tasks:hard_task
     success_threshold: 0.6
     grader:
-      entry_point: app.tasks:hard_grader
+      entry_point: tasks:hard_grader
       weight: 1.0
 
 endpoints:
