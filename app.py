@@ -144,13 +144,7 @@ def state():
 
 @app.get("/tasks")
 def tasks():
-    task_items = _build_task_items()
-    return {
-        "tasks": task_items,
-        "task_map": {task["id"]: task for task in task_items},
-        "task_count": len(task_items),
-        "tasks_with_graders": len(task_items),
-    }
+    return _build_task_items()
 
 
 @app.get("/grade/{task_id}")
@@ -159,6 +153,24 @@ def grade(task_id: str):
         return grade_task(task_id, env.state())
     except KeyError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@app.post("/grader")
+def grader(payload: dict | None = Body(default=None)):
+    payload = payload or {}
+    task_id = payload.get("task_id") or payload.get("task") or payload.get("id")
+    if not task_id:
+        raise HTTPException(status_code=400, detail="task_id is required")
+
+    state = payload.get("state") or env.state()
+    action = payload.get("action")
+    info = payload.get("info")
+    try:
+        result = grade_task(task_id, state=state, action=action, info=info)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+    return result
 
 
 @app.get("/validate")
