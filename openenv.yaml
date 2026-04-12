@@ -1,0 +1,39 @@
+name: email-triage-env
+
+description: |
+  A simulated enterprise email triage environment where an agent classifies incoming emails
+  into urgent, normal, or spam categories using structured metadata such as sender identity,
+  subject cues, and attachment presence.
+
+entry_point: app.environment:EmailTriageEnv
+
+observation_space:
+  email_subject: string
+  sender: string
+  contains_keyword_urgent: boolean
+  contains_attachment: boolean
+
+action_space:
+  label:
+    type: string
+    choices:
+      - urgent
+      - normal
+      - spam
+
+reward:
+  type: float
+  range: [-0.5, 1.0]
+
+tasks:
+  easy:
+    description: Classify emails with clear urgency indicators (e.g., boss or urgent keywords).
+    entry_point: app.tasks:easy_task
+
+  medium:
+    description: Classifying emails with partial or ambiguous metadata signals.
+    entry_point: app.tasks:medium_task
+
+  hard:
+    description: Handle conflicting sender, subject, and attachment signals requiring reasoning.
+    entry_point: app.tasks:hard_task
