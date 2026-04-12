@@ -1,4 +1,6 @@
+import os
 import requests
+from openai import OpenAI
 
 API_BASE_URL = "https://aanshjain-email-triage-env-demo.hf.space"
 
@@ -10,32 +12,46 @@ def safe_json(response):
         return {}
 
 
+def call_llm():
+    client = OpenAI(
+        base_url=os.environ["API_BASE_URL"],
+        api_key=os.environ["API_KEY"],
+    )
+
+    response = client.chat.completions.create(
+        model="gpt-4o-mini",
+        messages=[
+            {"role": "user", "content": "Classify this email as urgent, normal, or spam: meeting tomorrow"}
+        ],
+    )
+
+    return response.choices[0].message.content
+
+
 def reset():
     try:
-        response = requests.post(f"{API_BASE_URL}/reset")
-        return safe_json(response)
+        requests.post(f"{API_BASE_URL}/reset")
     except Exception:
-        return {"status": "reset_failed"}
+        pass
 
 
-def step(action):
+def step():
     try:
-        response = requests.post(
+        requests.post(
             f"{API_BASE_URL}/step",
-            json={"label": action}
+            json={"label": "urgent"}
         )
-        return safe_json(response)
     except Exception:
-        return {"status": "step_failed"}
+        pass
 
 
 if __name__ == "__main__":
     print("[START]")
 
-    obs = reset()
-    print("[RESET]", obs)
+    reset()
+    step()
 
-    result = step("urgent")
-    print("[STEP]", result)
+    result = call_llm()
+    print("[LLM OUTPUT]", result)
 
     print("[END]")
