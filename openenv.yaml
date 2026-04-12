@@ -27,13 +27,25 @@ reward:
 
 tasks:
   easy:
-    description: Classify emails with clear urgency indicators (e.g., boss or urgent keywords).
+    description: Classify emails with clear urgency indicators.
     entry_point: app.tasks:easy_task
+    grader:
+      type: simple_match
+      expected: urgent
+      score: 0.6
 
   medium:
-    description: Classifying emails with partial or ambiguous metadata signals.
+    description: Classify emails with partial metadata signals.
     entry_point: app.tasks:medium_task
+    grader:
+      type: simple_match
+      expected: normal
+      score: 0.7
 
   hard:
-    description: Handle conflicting sender, subject, and attachment signals requiring reasoning.
+    description: Handle conflicting sender subject attachment signals.
     entry_point: app.tasks:hard_task
+    grader:
+      type: simple_match
+      expected: spam
+      score: 0.8
