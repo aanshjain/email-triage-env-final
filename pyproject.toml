@@ -3,4 +3,4 @@ name = "email-triage-env"
 version = "0.1.0"
 dependencies = []
 [project.scripts]
-server = "server.app:app"
+server = "server.app:main"

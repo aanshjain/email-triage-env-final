@@ -1,12 +1,15 @@
 from fastapi import FastAPI
 from inference import reset, step
 
-app = FastAPI()
+def main():
+    app = FastAPI()
 
-@app.post("/reset")
-def reset_env():
-    return reset()
+    @app.post("/reset")
+    def reset_env():
+        return reset()
 
-@app.post("/step")
-def step_env(action: dict):
-    return step(action)
+    @app.post("/step")
+    def step_env(action: dict):
+        return step(action)
+
+    return app
