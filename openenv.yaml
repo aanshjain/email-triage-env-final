@@ -30,22 +30,19 @@ tasks:
     description: Classify emails with clear urgency indicators.
     entry_point: app.tasks:easy_task
     grader:
-      type: simple_match
-      expected: urgent
-      score: 0.6
+      entry_point: app.tasks:easy_task
+      weight: 0.6
 
   medium:
     description: Classify emails with partial metadata signals.
     entry_point: app.tasks:medium_task
     grader:
-      type: simple_match
-      expected: normal
-      score: 0.7
+      entry_point: app.tasks:medium_task
+      weight: 0.7
 
   hard:
     description: Handle conflicting sender subject attachment signals.
     entry_point: app.tasks:hard_task
     grader:
-      type: simple_match
-      expected: spam
-      score: 0.8
+      entry_point: app.tasks:hard_task
+      weight: 0.8
