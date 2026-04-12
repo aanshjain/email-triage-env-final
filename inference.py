@@ -2,23 +2,40 @@ import requests
 
 API_BASE_URL = "https://aanshjain-email-triage-env-demo.hf.space"
 
-print("[START]")
 
-reset_response = requests.post(
-    f"{API_BASE_URL}/reset"
-)
+def safe_json(response):
+    try:
+        return response.json()
+    except Exception:
+        return {}
 
-obs = reset_response.json()
 
-print("[STEP]", obs)
+def reset():
+    try:
+        response = requests.post(f"{API_BASE_URL}/reset")
+        return safe_json(response)
+    except Exception:
+        return {"status": "reset_failed"}
 
-step_response = requests.post(
-    f"{API_BASE_URL}/step",
-    json={"label": "urgent"}
-)
 
-result = step_response.json()
+def step(action):
+    try:
+        response = requests.post(
+            f"{API_BASE_URL}/step",
+            json={"label": action}
+        )
+        return safe_json(response)
+    except Exception:
+        return {"status": "step_failed"}
 
-print("[STEP]", result)
 
-print("[END]")
+if __name__ == "__main__":
+    print("[START]")
+
+    obs = reset()
+    print("[RESET]", obs)
+
+    result = step("urgent")
+    print("[STEP]", result)
+
+    print("[END]")
