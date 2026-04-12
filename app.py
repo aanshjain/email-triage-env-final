@@ -1,13 +1,14 @@
-from typing import Any
+import uuid
+from typing import Any, Optional
 
-from fastapi import Body, FastAPI, HTTPException
+from fastapi import Body, FastAPI, HTTPException, Query
 
 from environment import EmailTriageEnv
 from models import Action
 from tasks import grade_task, list_task_specs, run_validation_probe
 
 app = FastAPI()
-env = EmailTriageEnv()
+sessions: dict[str, EmailTriageEnv] = {}
 
 
 def _build_task_items() -> list[dict[str, Any]]:
@@ -52,6 +53,7 @@ def root():
             "reset": "/reset",
             "step": "/step",
             "state": "/state",
+            "grader": "/grader",
         },
     }
 
@@ -103,17 +105,32 @@ def schema():
 
 
 @app.post("/reset")
-def reset(payload: dict | None = Body(default=None), task_id: str | None = None):
+def reset(
+    payload: dict | None = Body(default=None),
+    task_id: str | None = None,
+    session_id: Optional[str] = Query(default=None),
+):
     payload = payload or {}
     requested_task = (
         task_id
         or payload.get("task_id")
         or payload.get("task")
         or payload.get("id")
+        or "easy"
     )
+    sid = session_id or payload.get("session_id") or str(uuid.uuid4())
+    env = EmailTriageEnv()
+    sessions[sid] = env
     obs = env.reset(requested_task)
     return {
+        "session_id": sid,
         "task_id": env.current_task,
+        "observation": {
+            "email_subject": obs.email_subject,
+            "sender": obs.sender,
+            "contains_keyword_urgent": obs.contains_keyword_urgent,
+            "contains_attachment": obs.contains_attachment,
+        },
         "email_subject": obs.email_subject,
         "sender": obs.sender,
         "contains_keyword_urgent": obs.contains_keyword_urgent,
@@ -122,9 +139,19 @@ def reset(payload: dict | None = Body(default=None), task_id: str | None = None)
 
 
 @app.post("/step")
-def step(action: dict):
-    obs, reward, done, info = env.step(Action(**action))
+def step(
+    action: dict,
+    session_id: Optional[str] = Query(default=None),
+):
+    sid = session_id or action.get("session_id")
+    if not sid or sid not in sessions:
+        raise HTTPException(status_code=400, detail="No active session. Call /reset first.")
+
+    env = sessions[sid]
+    action_payload = {key: value for key, value in action.items() if key != "session_id"}
+    obs, reward, done, info = env.step(Action(**action_payload))
     return {
+        "session_id": sid,
         "observation": {
             "email_subject": obs.email_subject,
             "sender": obs.sender,
@@ -138,13 +165,26 @@ def step(action: dict):
 
 
 @app.get("/state")
-def state():
-    return env.state()
+def state(session_id: Optional[str] = Query(default=None)):
+    if not session_id or session_id not in sessions:
+        raise HTTPException(status_code=400, detail="Session not found. Call /reset first.")
+    return sessions[session_id].state()
 
 
 @app.get("/tasks")
 def tasks():
-    return _build_task_items()
+    task_items = _build_task_items()
+    return {
+        "tasks": task_items,
+        "task_count": len(task_items),
+        "tasks_with_graders": len(task_items),
+        "action_schema": {
+            "label": {
+                "type": "string",
+                "enum": ["urgent", "normal", "spam"],
+            }
+        },
+    }
 
 
 @app.get("/grade/{task_id}")
@@ -156,11 +196,19 @@ def grade(task_id: str):
 
 
 @app.post("/grader")
-def grader(payload: dict | None = Body(default=None)):
+def grader(payload: dict | None = Body(default=None), session_id: Optional[str] = Query(default=None)):
     payload = payload or {}
-    task_id = payload.get("task_id") or payload.get("task") or payload.get("id")
-    if not task_id:
-        raise HTTPException(status_code=400, detail="task_id is required")
+    sid = session_id or payload.get("session_id")
+    if not sid or sid not in sessions:
+        raise HTTPException(status_code=400, detail="Session not found. Call /reset first.")
+
+    env = sessions[sid]
+    task_id = (
+        payload.get("task_id")
+        or payload.get("task")
+        or payload.get("id")
+        or env.current_task
+    )
 
     state = payload.get("state") or env.state()
     action = payload.get("action")
@@ -170,7 +218,14 @@ def grader(payload: dict | None = Body(default=None)):
     except KeyError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
 
-    return result
+    return {
+        "session_id": sid,
+        "score": result["score"],
+        "passed": result["passed"],
+        "task_id": task_id,
+        "grader": result["grader"],
+        "score_range": result["score_range"],
+    }
 
 
 @app.get("/validate")
