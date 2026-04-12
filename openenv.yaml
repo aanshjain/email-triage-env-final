@@ -29,7 +29,8 @@ reward:
   range: [0.0, 1.0]
 
 tasks:
-  - id: easy
+  easy:
+    id: easy
     name: Basic Urgency Triage
     difficulty: easy
     description: Classify a clearly urgent email from strong sender and subject cues.
@@ -39,7 +40,8 @@ tasks:
       entry_point: app.tasks:easy_grader
       weight: 1.0
 
-  - id: medium
+  medium:
+    id: medium
     name: Balanced Inbox Decision
     difficulty: medium
     description: Classify an email with mixed metadata signals and moderate ambiguity.
@@ -49,7 +51,8 @@ tasks:
       entry_point: app.tasks:medium_grader
       weight: 1.0
 
-  - id: hard
+  hard:
+    id: hard
     name: Spam Versus Legitimate Conflict
     difficulty: hard
     description: Handle conflicting attachment and sender cues without over-classifying urgency.

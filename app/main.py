@@ -51,24 +51,29 @@ def state():
 @app.get("/tasks")
 def tasks():
     task_items = []
+    task_map = {}
     for task in list_task_specs():
-        task_items.append(
-            {
-                "id": task["id"],
-                "name": task["name"],
-                "description": task["description"],
-                "difficulty": task["difficulty"],
-                "success_threshold": task["success_threshold"],
-                "entry_point": f"app.tasks:{task['id']}_task",
-                "grader": f"app.tasks:{task['id']}_grader",
-                "grader_entry_point": f"app.tasks:{task['id']}_grader",
-                "grade_endpoint": f"/grade/{task['id']}",
-                "grader_available": True,
-                "score_range": {"min_exclusive": 0.0, "max_exclusive": 1.0},
-            }
-        )
+        item = {
+            "id": task["id"],
+            "name": task["name"],
+            "description": task["description"],
+            "difficulty": task["difficulty"],
+            "success_threshold": task["success_threshold"],
+            "entry_point": f"app.tasks:{task['id']}_task",
+            "grader": {
+                "entry_point": f"app.tasks:{task['id']}_grader",
+                "weight": 1.0,
+            },
+            "grader_entry_point": f"app.tasks:{task['id']}_grader",
+            "grade_endpoint": f"/grade/{task['id']}",
+            "grader_available": True,
+            "score_range": {"min_exclusive": 0.0, "max_exclusive": 1.0},
+        }
+        task_items.append(item)
+        task_map[task["id"]] = item
     return {
         "tasks": task_items,
+        "task_map": task_map,
         "task_count": len(task_items),
         "tasks_with_graders": len(task_items),
     }
