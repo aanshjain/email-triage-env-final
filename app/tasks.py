@@ -71,16 +71,16 @@ def get_task_definition(task_id: str) -> dict[str, Any]:
     return deepcopy(TASK_DEFINITIONS[task_id])
 
 
-def easy_task() -> dict[str, Any]:
-    return _task_payload("easy")
+def easy_task(*args: Any, **kwargs: Any) -> float:
+    return _score_task("easy", *args, **kwargs)
 
 
-def medium_task() -> dict[str, Any]:
-    return _task_payload("medium")
+def medium_task(*args: Any, **kwargs: Any) -> float:
+    return _score_task("medium", *args, **kwargs)
 
 
-def hard_task() -> dict[str, Any]:
-    return _task_payload("hard")
+def hard_task(*args: Any, **kwargs: Any) -> float:
+    return _score_task("hard", *args, **kwargs)
 
 
 def _normalize_mapping(value: Any) -> dict[str, Any]:
