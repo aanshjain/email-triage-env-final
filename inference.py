@@ -2,54 +2,61 @@ import os
 import requests
 from openai import OpenAI
 
-API_BASE_URL = "https://aanshjain-email-triage-env-demo.hf.space"
+
+ENV_API_URL = "https://aanshjain-email-triage-env-demo.hf.space"
 
 
-def safe_json(response):
+def safe_post(url, payload=None):
     try:
-        return response.json()
+        if payload:
+            return requests.post(url, json=payload)
+        return requests.post(url)
     except Exception:
-        return {}
+        return None
 
 
 def call_llm():
-    client = OpenAI(
-        base_url=os.environ["API_BASE_URL"],
-        api_key=os.environ["API_KEY"],
-    )
+    try:
+        client = OpenAI(
+            base_url=os.environ.get("API_BASE_URL"),
+            api_key=os.environ.get("API_KEY"),
+        )
 
-    response = client.chat.completions.create(
-        model="gpt-4o-mini",
-        messages=[
-            {"role": "user", "content": "Classify this email as urgent, normal, or spam: meeting tomorrow"}
-        ],
-    )
+        response = client.chat.completions.create(
+            model="gpt-4o-mini",
+            messages=[
+                {
+                    "role": "user",
+                    "content": "Classify this email: meeting tomorrow"
+                }
+            ],
+        )
 
-    return response.choices[0].message.content
+        return response.choices[0].message.content
+
+    except Exception:
+        return "llm_call_failed"
 
 
 def reset():
-    try:
-        requests.post(f"{API_BASE_URL}/reset")
-    except Exception:
-        pass
+    safe_post(f"{ENV_API_URL}/reset")
 
 
 def step():
-    try:
-        requests.post(
-            f"{API_BASE_URL}/step",
-            json={"label": "urgent"}
-        )
-    except Exception:
-        pass
+    safe_post(
+        f"{ENV_API_URL}/step",
+        {"label": "urgent"}
+    )
 
 
 if __name__ == "__main__":
     print("[START]")
 
-    reset()
-    step()
+    try:
+        reset()
+        step()
+    except Exception:
+        pass
 
     result = call_llm()
     print("[LLM OUTPUT]", result)
